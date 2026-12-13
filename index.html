@@ -1,0 +1,655 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dots & Boxes</title>
+
+<style>
+:root {
+  --bg: #101827;
+  --panel: #1b2940;
+  --text: #f8fafc;
+  --muted: #9caec5;
+  --p1: #38bdf8;
+  --p2: #fb7185;
+  --gold: #fbbf24;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top, #263b5b, var(--bg) 65%);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+  display: flex;
+  justify-content: center;
+  padding: 20px;
+}
+
+.container {
+  width: 100%;
+  max-width: 850px;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+header h1 {
+  font-size: clamp(28px, 5vw, 42px);
+  margin: 0 0 8px;
+  letter-spacing: -1px;
+}
+
+header p {
+  color: var(--muted);
+  margin: 0;
+}
+
+.panel {
+  background: rgba(27, 41, 64, .95);
+  border: 1px solid #34445e;
+  border-radius: 18px;
+  padding: 18px;
+  margin-bottom: 16px;
+  box-shadow: 0 10px 30px #0003;
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+label {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+
+input, select, button {
+  font: inherit;
+}
+
+input, select {
+  width: 100%;
+  padding: 11px;
+  background: #101827;
+  color: white;
+  border: 1px solid #40516b;
+  border-radius: 9px;
+  outline: none;
+}
+
+button {
+  border: none;
+  border-radius: 10px;
+  padding: 12px 18px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: .2s;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.12);
+}
+
+.primary {
+  background: #38bdf8;
+  color: #082032;
+}
+
+.secondary {
+  background: #33445e;
+  color: white;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.scoreboard {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.score {
+  padding: 16px;
+  border-radius: 13px;
+  background: #101827;
+  border: 2px solid transparent;
+  text-align: center;
+  transition: .2s;
+}
+
+.score.active.p1 {
+  border-color: var(--p1);
+  background: #12314a;
+}
+
+.score.active.p2 {
+  border-color: var(--p2);
+  background: #432637;
+}
+
+.score-name {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.score-number {
+  font-size: 35px;
+  font-weight: bold;
+  margin-top: 5px;
+}
+
+.player-one { color: var(--p1); }
+.player-two { color: var(--p2); }
+
+.status {
+  text-align: center;
+  padding: 15px;
+  font-size: 16px;
+  font-weight: bold;
+  color: var(--gold);
+}
+
+.board-wrap {
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  padding: 12px 0;
+}
+
+#board {
+  display: grid;
+  gap: 0;
+  width: max-content;
+  max-width: 100%;
+  touch-action: manipulation;
+}
+
+.cell {
+  width: var(--cell-size);
+  height: var(--cell-size);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .25s;
+}
+
+.cell.filled.p1 {
+  background: rgba(56,189,248,.35);
+}
+
+.cell.filled.p2 {
+  background: rgba(251,113,133,.35);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  background: #f8fafc;
+  border-radius: 50%;
+  z-index: 3;
+  box-shadow: 0 0 8px #fff6;
+}
+
+.edge {
+  background: transparent;
+  position: relative;
+  cursor: pointer;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.edge.horizontal {
+  width: var(--cell-size);
+  height: 12px;
+}
+
+.edge.vertical {
+  width: 12px;
+  height: var(--cell-size);
+}
+
+.edge::after {
+  content: "";
+  position: absolute;
+  background: #465873;
+  border-radius: 8px;
+  transition: .15s;
+}
+
+.edge.horizontal::after {
+  width: 85%;
+  height: 5px;
+}
+
+.edge.vertical::after {
+  height: 85%;
+  width: 5px;
+}
+
+.edge:not(.taken):hover::after {
+  background: var(--gold);
+  box-shadow: 0 0 10px var(--gold);
+  transform: scale(1.12);
+}
+
+.edge.taken {
+  cursor: default;
+  pointer-events: none;
+}
+
+.edge.taken.p1::after {
+  background: var(--p1);
+  box-shadow: 0 0 7px #38bdf877;
+}
+
+.edge.taken.p2::after {
+  background: var(--p2);
+  box-shadow: 0 0 7px #fb718577;
+}
+
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.message {
+  display: none;
+  text-align: center;
+  padding: 22px;
+  background: #263b5b;
+  border-radius: 14px;
+  margin-top: 12px;
+}
+
+.message.show {
+  display: block;
+}
+
+.message h2 {
+  color: var(--gold);
+  margin: 0 0 8px;
+}
+
+footer {
+  text-align: center;
+  color: #73849d;
+  font-size: 12px;
+  padding: 15px;
+}
+
+@media(max-width: 560px) {
+  body { padding: 12px; }
+  .settings { grid-template-columns: 1fr 1fr; }
+  .settings > div:first-child { grid-column: 1 / -1; }
+  .panel { padding: 13px; }
+  .score-number { font-size: 28px; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <h1>🔵 Dots & Boxes</h1>
+  <p>Connect the dots. Complete the boxes. Win the game!</p>
+</header>
+
+<div class="panel">
+  <div class="settings">
+    <div>
+      <label>GRID SIZE</label>
+      <select id="gridSize">
+        <option value="3">3 × 3</option>
+        <option value="4" selected>4 × 4</option>
+        <option value="5">5 × 5</option>
+        <option value="6">6 × 6</option>
+        <option value="7">7 × 7</option>
+      </select>
+    </div>
+
+    <div>
+      <label>PLAYER 1</label>
+      <input id="name1" value="Player 1" maxlength="16">
+    </div>
+
+    <div>
+      <label>PLAYER 2</label>
+      <input id="name2" value="Player 2" maxlength="16">
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="primary" onclick="startGame()">New Game</button>
+    <button class="secondary" onclick="resetGame()">Restart</button>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="scoreboard">
+    <div class="score p1 active" id="score1">
+      <div class="score-name player-one" id="label1">PLAYER 1</div>
+      <div class="score-number" id="points1">0</div>
+    </div>
+
+    <div class="score p2" id="score2">
+      <div class="score-name player-two" id="label2">PLAYER 2</div>
+      <div class="score-number" id="points2">0</div>
+    </div>
+  </div>
+
+  <div class="status" id="status">
+    Player 1's turn
+  </div>
+
+  <div class="legend">
+    <span><i style="background:#38bdf8"></i> Player 1</span>
+    <span><i style="background:#fb7185"></i> Player 2</span>
+    <span><i style="background:#f8fafc"></i> Dots</span>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="board-wrap">
+    <div id="board"></div>
+  </div>
+
+  <div class="message" id="message">
+    <h2 id="winner"></h2>
+    <p id="result"></p>
+    <button class="primary" onclick="startGame()">Play Again</button>
+  </div>
+</div>
+
+<footer>
+  Dots & Boxes · Two Player Edition
+</footer>
+
+</div>
+
+<script>
+let size = 4;
+let currentPlayer = 1;
+let scores = [0, 0];
+let horizontal = [];
+let vertical = [];
+let boxes = [];
+let gameOver = false;
+
+const board = document.getElementById("board");
+
+function playerName(p) {
+  return document.getElementById("name" + p).value.trim()
+    || "Player " + p;
+}
+
+function startGame() {
+  size = Number(document.getElementById("gridSize").value);
+
+  currentPlayer = 1;
+  scores = [0, 0];
+  gameOver = false;
+
+  horizontal = Array.from(
+    {length: size + 1},
+    () => Array(size).fill(0)
+  );
+
+  vertical = Array.from(
+    {length: size},
+    () => Array(size + 1).fill(0)
+  );
+
+  boxes = Array.from(
+    {length: size},
+    () => Array(size).fill(0)
+  );
+
+  document.getElementById("message").classList.remove("show");
+
+  document.getElementById("label1").textContent =
+    playerName(1).toUpperCase();
+
+  document.getElementById("label2").textContent =
+    playerName(2).toUpperCase();
+
+  renderBoard();
+  updateScore();
+}
+
+function resetGame() {
+  startGame();
+}
+
+function renderBoard() {
+  board.innerHTML = "";
+
+  const cellSize = Math.min(
+    72,
+    Math.floor((window.innerWidth - 90) / (size + 1))
+  );
+
+  board.style.setProperty("--cell-size", cellSize + "px");
+  board.style.gridTemplateColumns =
+    `repeat(${size * 2 + 1}, auto)`;
+
+  for (let r = 0; r <= size * 2; r++) {
+    for (let c = 0; c <= size * 2; c++) {
+
+      if (r % 2 === 0 && c % 2 === 0) {
+        const dot = document.createElement("div");
+        dot.className = "cell";
+        dot.style.width = "12px";
+        dot.style.height = "12px";
+
+        const circle = document.createElement("div");
+        circle.className = "dot";
+
+        dot.appendChild(circle);
+        board.appendChild(dot);
+      }
+
+      else if (r % 2 === 0 && c % 2 === 1) {
+        const edge = document.createElement("button");
+        const rr = r / 2;
+        const cc = Math.floor(c / 2);
+
+        edge.className = "edge horizontal";
+        edge.setAttribute("aria-label",
+          `Horizontal line ${rr}, ${cc}`);
+
+        if (horizontal[rr][cc]) {
+          edge.classList.add("taken", "p" + horizontal[rr][cc]);
+        }
+
+        edge.onclick = () => makeMove("h", rr, cc);
+
+        board.appendChild(edge);
+      }
+
+      else if (r % 2 === 1 && c % 2 === 0) {
+        const edge = document.createElement("button");
+        const rr = Math.floor(r / 2);
+        const cc = c / 2;
+
+        edge.className = "edge vertical";
+        edge.setAttribute("aria-label",
+          `Vertical line ${rr}, ${cc}`);
+
+        if (vertical[rr][cc]) {
+          edge.classList.add("taken", "p" + vertical[rr][cc]);
+        }
+
+        edge.onclick = () => makeMove("v", rr, cc);
+
+        board.appendChild(edge);
+      }
+
+      else {
+        const rr = Math.floor(r / 2);
+        const cc = Math.floor(c / 2);
+
+        const cell = document.createElement("div");
+        cell.className = "cell";
+
+        if (boxes[rr][cc]) {
+          cell.classList.add(
+            "filled",
+            "p" + boxes[rr][cc]
+          );
+
+          cell.textContent = boxes[rr][cc] === 1 ? "1" : "2";
+          cell.style.fontWeight = "bold";
+          cell.style.fontSize = "20px";
+          cell.style.color = "white";
+        }
+
+        board.appendChild(cell);
+      }
+    }
+  }
+}
+
+function makeMove(type, r, c) {
+  if (gameOver) return;
+
+  if (type === "h") {
+    if (horizontal[r][c]) return;
+    horizontal[r][c] = currentPlayer;
+  } else {
+    if (vertical[r][c]) return;
+    vertical[r][c] = currentPlayer;
+  }
+
+  const completed = checkBoxes();
+
+  if (!completed) {
+    currentPlayer = currentPlayer === 1 ? 2 : 1;
+  }
+
+  updateScore();
+  renderBoard();
+
+  if (scores[0] + scores[1] === size * size) {
+    finishGame();
+  } else {
+    updateStatus(completed);
+  }
+}
+
+function checkBoxes() {
+  let completed = false;
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+
+      if (boxes[r][c]) continue;
+
+      const top = horizontal[r][c];
+      const bottom = horizontal[r + 1][c];
+      const left = vertical[r][c];
+      const right = vertical[r][c + 1];
+
+      if (top && bottom && left && right) {
+        boxes[r][c] = currentPlayer;
+        scores[currentPlayer - 1]++;
+        completed = true;
+      }
+    }
+  }
+
+  return completed;
+}
+
+function updateScore() {
+  document.getElementById("points1").textContent = scores[0];
+  document.getElementById("points2").textContent = scores[1];
+
+  document.getElementById("score1").classList.toggle(
+    "active", currentPlayer === 1 && !gameOver
+  );
+
+  document.getElementById("score2").classList.toggle(
+    "active", currentPlayer === 2 && !gameOver
+  );
+}
+
+function updateStatus(completed) {
+  const name = playerName(currentPlayer);
+
+  document.getElementById("status").textContent =
+    completed
+      ? "🎉 " + name + " completed a box! Play again."
+      : name + "'s turn";
+}
+
+function finishGame() {
+  gameOver = true;
+  updateScore();
+
+  const message = document.getElementById("message");
+  const winner = document.getElementById("winner");
+  const result = document.getElementById("result");
+
+  if (scores[0] > scores[1]) {
+    winner.textContent = "🏆 " + playerName(1) + " Wins!";
+  } else if (scores[1] > scores[0]) {
+    winner.textContent = "🏆 " + playerName(2) + " Wins!";
+  } else {
+    winner.textContent = "🤝 It's a Draw!";
+  }
+
+  result.textContent =
+    `${playerName(1)}: ${scores[0]} boxes | ` +
+    `${playerName(2)}: ${scores[1]} boxes`;
+
+  document.getElementById("status").textContent =
+    "GAME OVER";
+
+  message.classList.add("show");
+}
+
+startGame();
+</script>
+
+</body>
+</html>
